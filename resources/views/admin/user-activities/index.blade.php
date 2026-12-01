@@ -3,6 +3,43 @@
 @section('title', 'User Activity Report')
 
 @section('content')
+@php
+    $gradients = [
+        'primary' => '#dbeafe, #bfdbfe',
+        'success' => '#d1fae5, #a7f3d0',
+        'warning' => '#fef3c7, #fde68a',
+        'danger'  => '#fee2e2, #fecaca',
+    ];
+
+    // [element id, label, icon, colour]
+    $statRows = [
+        [
+            ['stat-articles',      'Article Views',        'fa-newspaper',      'primary'],
+            ['stat-facts',         'Facts Read',           'fa-lightbulb',      'success'],
+            ['stat-videos',        'Video Views',          'fa-play-circle',    'warning'],
+            ['stat-games',         'Games Completed',      'fa-gamepad',        'danger'],
+            ['stat-personalities', 'Personalities Viewed', 'fa-user-tie',       'warning'],
+        ],
+        [
+            ['stat-active',            'Active Users',   'fa-users',           'primary'],
+            ['stat-stars',             'Cosmic Stars',   'fa-star',            'warning'],
+            ['stat-enrollments',       'Enrollments',    'fa-user-graduate',   'danger'],
+            ['stat-lessons',           'Lessons Done',   'fa-book-open',       'success'],
+            ['stat-courses-completed', 'Courses Done',   'fa-graduation-cap',  'primary'],
+            ['stat-course-quizzes',    'Course Quizzes', 'fa-clipboard-check', 'warning'],
+        ],
+    ];
+
+    // [header label, header class]
+    $tableCols = [
+        ['#', ''], ['User', ''], ['Role', 'text-center'], ['Articles', 'text-center'],
+        ['Facts', 'text-center'], ['Videos', 'text-center'], ['Games', 'text-center'],
+        ['Personalities', 'text-center'], ['Quizzes', 'text-center'], ['Stars', 'text-center'],
+        ['XP', 'text-center'], ['Courses', 'text-center'], ['Lessons Done', 'text-center'],
+        ['Courses Done', 'text-center'], ['Last Active', 'text-center'], ['Score', 'text-end'],
+    ];
+@endphp
+
 <div class="container-fluid py-2">
     {{-- Page Header --}}
     <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
@@ -27,196 +64,29 @@
         </div>
     </div>
 
-    {{-- Summary Stat Cards --}}
-    <div class="row g-3 mb-4" id="statCards">
-        <div class="col-6 col-md-4 col-lg-2">
-            <div class="card border-0 shadow-sm h-100 stat-card" style="border-radius: 12px;">
-                <div class="card-body d-flex align-items-center">
-                    <div class="rounded-3 d-flex align-items-center justify-content-center me-3 stat-icon"
-                         style="width: 48px; height: 48px; background: linear-gradient(135deg, #dbeafe, #bfdbfe);">
-                        <i class="fas fa-newspaper fa-lg text-primary"></i>
-                    </div>
-                    <div class="flex-grow-1">
-                        <div class="text-muted text-uppercase stat-label" style="font-size: 0.65rem; letter-spacing: 0.5px;">Articles Read</div>
-                        <div class="fw-bold fs-5 stat-value" id="stat-articles">—</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-md-4 col-lg-2">
-            <div class="card border-0 shadow-sm h-100 stat-card" style="border-radius: 12px;">
-                <div class="card-body d-flex align-items-center">
-                    <div class="rounded-3 d-flex align-items-center justify-content-center me-3 stat-icon"
-                         style="width: 48px; height: 48px; background: linear-gradient(135deg, #d1fae5, #a7f3d0);">
-                        <i class="fas fa-lightbulb fa-lg text-success"></i>
-                    </div>
-                    <div class="flex-grow-1">
-                        <div class="text-muted text-uppercase stat-label" style="font-size: 0.65rem; letter-spacing: 0.5px;">Facts Read</div>
-                        <div class="fw-bold fs-5 stat-value" id="stat-facts">—</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-md-4 col-lg-2">
-            <div class="card border-0 shadow-sm h-100 stat-card" style="border-radius: 12px;">
-                <div class="card-body d-flex align-items-center">
-                    <div class="rounded-3 d-flex align-items-center justify-content-center me-3 stat-icon"
-                         style="width: 48px; height: 48px; background: linear-gradient(135deg, #fef3c7, #fde68a);">
-                        <i class="fas fa-play-circle fa-lg text-warning"></i>
-                    </div>
-                    <div class="flex-grow-1">
-                        <div class="text-muted text-uppercase stat-label" style="font-size: 0.65rem; letter-spacing: 0.5px;">Videos Watched</div>
-                        <div class="fw-bold fs-5 stat-value" id="stat-videos">—</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-md-4 col-lg-2">
-            <div class="card border-0 shadow-sm h-100 stat-card" style="border-radius: 12px;">
-                <div class="card-body d-flex align-items-center">
-                    <div class="rounded-3 d-flex align-items-center justify-content-center me-3 stat-icon"
-                         style="width: 48px; height: 48px; background: linear-gradient(135deg, #fee2e2, #fecaca);">
-                        <i class="fas fa-gamepad fa-lg text-danger"></i>
-                    </div>
-                    <div class="flex-grow-1">
-                        <div class="text-muted text-uppercase stat-label" style="font-size: 0.65rem; letter-spacing: 0.5px;">Games Completed</div>
-                        <div class="fw-bold fs-5 stat-value" id="stat-games">—</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-md-4 col-lg-2">
-            <div class="card border-0 shadow-sm h-100 stat-card" style="border-radius: 12px;">
-                <div class="card-body d-flex align-items-center">
-                    <div class="rounded-3 d-flex align-items-center justify-content-center me-3 stat-icon"
-                         style="width: 48px; height: 48px; background: linear-gradient(135deg, #fef3c7, #fde68a);">
-                        <i class="fas fa-user-tie fa-lg text-warning"></i>
-                    </div>
-                    <div class="flex-grow-1">
-                        <div class="text-muted text-uppercase stat-label" style="font-size: 0.65rem; letter-spacing: 0.5px;">Personalities Viewed</div>
-                        <div class="fw-bold fs-5 stat-value" id="stat-personalities">—</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-md-4 col-lg-2">
-            <div class="card border-0 shadow-sm h-100 stat-card" style="border-radius: 12px;">
-                <div class="card-body d-flex align-items-center">
-                    <div class="rounded-3 d-flex align-items-center justify-content-center me-3 stat-icon"
-                         style="width: 48px; height: 48px; background: linear-gradient(135deg, #d1fae5, #a7f3d0);">
-                        <i class="fas fa-check-circle fa-lg text-success"></i>
-                    </div>
-                    <div class="flex-grow-1">
-                        <div class="text-muted text-uppercase stat-label" style="font-size: 0.65rem; letter-spacing: 0.5px;">Quizzes Completed</div>
-                        <div class="fw-bold fs-5 stat-value" id="stat-quizzes">—</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    {{-- Secondary stats --}}
-    <div class="row g-3 mb-4" id="secondaryStatCards">
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm stat-card" style="border-radius: 12px;">
-                <div class="card-body py-3">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div class="flex-grow-1">
-                            <div class="text-muted text-uppercase stat-label" style="font-size: 0.65rem; letter-spacing: 0.5px;">Active Users (with engagement)</div>
-                            <div class="fw-bold fs-4 stat-value" id="stat-active">—</div>
-                        </div>
-                        <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 stat-icon-lg"
-                             style="width: 44px; height: 44px; background: linear-gradient(135deg, #dbeafe, #bfdbfe);">
-                            <i class="fas fa-users text-primary"></i>
+    {{-- Stat cards: two rows of six, identical markup so they always align --}}
+    @foreach($statRows as $i => $stats)
+        <div class="row row-cols-2 row-cols-md-3 row-cols-xl-{{ count($stats) }} g-3 mb-3" @if($i === 0) id="statCards" @endif>
+            @foreach($stats as [$id, $label, $icon, $color])
+                <div class="col">
+                    <div class="card border-0 shadow-sm h-100 stat-card">
+                        <div class="card-body d-flex align-items-center gap-3">
+                            <div class="stat-icon" style="background: linear-gradient(135deg, {{ $gradients[$color] }});">
+                                <i class="fas {{ $icon }} fa-lg text-{{ $color }}"></i>
+                            </div>
+                            <div class="min-width-0">
+                                <div class="stat-label">{{ $label }}</div>
+                                <div class="stat-value" id="{{ $id }}">—</div>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
+            @endforeach
         </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm stat-card" style="border-radius: 12px;">
-                <div class="card-body py-3">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div class="flex-grow-1">
-                            <div class="text-muted text-uppercase stat-label" style="font-size: 0.65rem; letter-spacing: 0.5px;">Cosmic Stars Earned</div>
-                            <div class="fw-bold fs-4 stat-value" id="stat-stars">—</div>
-                        </div>
-                        <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 stat-icon-lg"
-                             style="width: 44px; height: 44px; background: linear-gradient(135deg, #fef3c7, #fde68a);">
-                            <i class="fas fa-star text-warning"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm stat-card" style="border-radius: 12px;">
-                <div class="card-body py-3">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div class="flex-grow-1">
-                            <div class="text-muted text-uppercase stat-label" style="font-size: 0.65rem; letter-spacing: 0.5px;">Course Enrollments</div>
-                            <div class="fw-bold fs-4 stat-value" id="stat-enrollments">—</div>
-                        </div>
-                        <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 stat-icon-lg"
-                             style="width: 44px; height: 44px; background: linear-gradient(135deg, #fee2e2, #fecaca);">
-                            <i class="fas fa-user-graduate text-danger"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm stat-card" style="border-radius: 12px;">
-                <div class="card-body py-3">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div class="flex-grow-1">
-                            <div class="text-muted text-uppercase stat-label" style="font-size: 0.65rem; letter-spacing: 0.5px;">Lessons Completed</div>
-                            <div class="fw-bold fs-4 stat-value" id="stat-lessons">—</div>
-                        </div>
-                        <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 stat-icon-lg"
-                             style="width: 44px; height: 44px; background: linear-gradient(135deg, #d1fae5, #a7f3d0);">
-                            <i class="fas fa-book-open text-success"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm stat-card" style="border-radius: 12px;">
-                <div class="card-body py-3">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div class="flex-grow-1">
-                            <div class="text-muted text-uppercase stat-label" style="font-size: 0.65rem; letter-spacing: 0.5px;">Courses Completed</div>
-                            <div class="fw-bold fs-4 stat-value" id="stat-courses-completed">—</div>
-                        </div>
-                        <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 stat-icon-lg"
-                             style="width: 44px; height: 44px; background: linear-gradient(135deg, #dbeafe, #bfdbfe);">
-                            <i class="fas fa-graduation-cap text-primary"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm stat-card" style="border-radius: 12px;">
-                <div class="card-body py-3">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div class="flex-grow-1">
-                            <div class="text-muted text-uppercase stat-label" style="font-size: 0.65rem; letter-spacing: 0.5px;">Course Quizzes Completed</div>
-                            <div class="fw-bold fs-4 stat-value" id="stat-course-quizzes">—</div>
-                        </div>
-                        <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 stat-icon-lg"
-                             style="width: 44px; height: 44px; background: linear-gradient(135deg, #fef3c7, #fde68a);">
-                            <i class="fas fa-clipboard-check text-warning"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    @endforeach
 
     {{-- Video Views --}}
-    <div class="row g-3 mb-4">
+    <div class="row g-3 mb-4 mt-1">
         <div class="col-lg-5">
             <div class="card border-0 shadow-sm h-100" style="border-radius: 12px;">
                 <div class="card-header bg-white border-0 py-3">
@@ -238,10 +108,10 @@
                         <table class="table table-sm table-hover align-middle mb-0">
                             <thead class="sticky-top">
                                 <tr class="bg-white">
-                                    <th class="text-muted text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.5px;">#</th>
-                                    <th class="text-muted text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.5px;">Video</th>
-                                    <th class="text-muted text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.5px;">Course</th>
-                                    <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Views</th>
+                                    <th class="th-label">#</th>
+                                    <th class="th-label">Video</th>
+                                    <th class="th-label">Course</th>
+                                    <th class="th-label text-center">Views</th>
                                 </tr>
                             </thead>
                             <tbody id="videoViewsTableBody">
@@ -277,10 +147,10 @@
                         <table class="table table-sm table-hover align-middle mb-0">
                             <thead class="sticky-top">
                                 <tr class="bg-white">
-                                    <th class="text-muted text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.5px;">#</th>
-                                    <th class="text-muted text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.5px;">Article</th>
-                                    <th class="text-muted text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.5px;">Category</th>
-                                    <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Views</th>
+                                    <th class="th-label">#</th>
+                                    <th class="th-label">Article</th>
+                                    <th class="th-label">Category</th>
+                                    <th class="th-label text-center">Views</th>
                                 </tr>
                             </thead>
                             <tbody id="articleViewsTableBody">
@@ -301,9 +171,7 @@
                     <span class="fw-bold"><i class="fas fa-chart-bar me-2 text-dark"></i>Engagement by Activity Type</span>
                 </div>
                 <div class="card-body pt-0">
-                    <div style="height: 280px; position: relative;">
-                        <canvas id="chartByType"></canvas>
-                    </div>
+                    <div style="height: 280px; position: relative;"><canvas id="chartByType"></canvas></div>
                 </div>
             </div>
         </div>
@@ -313,9 +181,7 @@
                     <span class="fw-bold"><i class="fas fa-trophy me-2 text-dark"></i>Top 10 Most Engaged Users</span>
                 </div>
                 <div class="card-body pt-0">
-                    <div style="height: 280px; position: relative;">
-                        <canvas id="chartTopUsers"></canvas>
-                    </div>
+                    <div style="height: 280px; position: relative;"><canvas id="chartTopUsers"></canvas></div>
                 </div>
             </div>
         </div>
@@ -325,9 +191,7 @@
                     <span class="fw-bold"><i class="fas fa-chart-pie me-2 text-dark"></i>Engagement by Role</span>
                 </div>
                 <div class="card-body pt-0">
-                    <div style="height: 280px; position: relative;">
-                        <canvas id="chartByRole"></canvas>
-                    </div>
+                    <div style="height: 280px; position: relative;"><canvas id="chartByRole"></canvas></div>
                 </div>
             </div>
         </div>
@@ -337,9 +201,7 @@
                     <span class="fw-bold"><i class="fas fa-chart-line me-2 text-dark"></i>Activity Log Entries (Last 30 Days)</span>
                 </div>
                 <div class="card-body pt-0">
-                    <div style="height: 280px; position: relative;">
-                        <canvas id="chartOverTime"></canvas>
-                    </div>
+                    <div style="height: 280px; position: relative;"><canvas id="chartOverTime"></canvas></div>
                 </div>
             </div>
         </div>
@@ -398,22 +260,9 @@
                     <table class="table align-middle mb-0">
                         <thead class="border-bottom">
                             <tr>
-                                <th class="text-muted text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.5px; width: 40px;">#</th>
-                                <th class="text-muted text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.5px;">User</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px; width: 80px;">Role</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Articles</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Facts</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Videos</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Games</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Personalities</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Quizzes</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Stars</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">XP</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Courses</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Lessons Done</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Courses Done</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Last Active</th>
-                                <th class="text-muted text-uppercase text-end" style="font-size: 0.7rem; letter-spacing: 0.5px;">Score</th>
+                                @foreach($tableCols as [$label, $class])
+                                    <th class="th-label {{ $class }}">{{ $label }}</th>
+                                @endforeach
                             </tr>
                         </thead>
                         <tbody>
@@ -430,17 +279,9 @@
                                         </div>
                                     </td>
                                     <td class="text-center"><div class="skeleton-box mx-auto" style="width: 60px; height: 20px; border-radius: 10px;"></div></td>
-                                    <td class="text-center"><div class="skeleton-box mx-auto" style="width: 24px; height: 14px;"></div></td>
-                                    <td class="text-center"><div class="skeleton-box mx-auto" style="width: 24px; height: 14px;"></div></td>
-                                    <td class="text-center"><div class="skeleton-box mx-auto" style="width: 24px; height: 14px;"></div></td>
-                                    <td class="text-center"><div class="skeleton-box mx-auto" style="width: 24px; height: 14px;"></div></td>
-                                    <td class="text-center"><div class="skeleton-box mx-auto" style="width: 24px; height: 14px;"></div></td>
-                                    <td class="text-center"><div class="skeleton-box mx-auto" style="width: 24px; height: 14px;"></div></td>
-                                    <td class="text-center"><div class="skeleton-box mx-auto" style="width: 28px; height: 14px;"></div></td>
-                                    <td class="text-center"><div class="skeleton-box mx-auto" style="width: 28px; height: 14px;"></div></td>
-                                    <td class="text-center"><div class="skeleton-box mx-auto" style="width: 24px; height: 14px;"></div></td>
-                                    <td class="text-center"><div class="skeleton-box mx-auto" style="width: 24px; height: 14px;"></div></td>
-                                    <td class="text-center"><div class="skeleton-box mx-auto" style="width: 24px; height: 14px;"></div></td>
+                                    @for($c = 0; $c < 11; $c++)
+                                        <td class="text-center"><div class="skeleton-box mx-auto" style="width: 24px; height: 14px;"></div></td>
+                                    @endfor
                                     <td class="text-center"><div class="skeleton-box mx-auto" style="width: 60px; height: 12px;"></div></td>
                                     <td class="text-end"><div class="skeleton-box ms-auto" style="width: 40px; height: 20px; border-radius: 12px;"></div></td>
                                 </tr>
@@ -455,22 +296,9 @@
                     <table class="table table-hover align-middle mb-0" id="reportTable">
                         <thead class="sticky-top">
                             <tr class="bg-white">
-                                <th class="text-muted text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.5px;">#</th>
-                                <th class="text-muted text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.5px;">User</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Role</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Articles</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Facts</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Videos</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Games</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Personalities</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Quizzes</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Stars</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">XP</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Courses</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Lessons Done</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Courses Done</th>
-                                <th class="text-muted text-uppercase text-center" style="font-size: 0.7rem; letter-spacing: 0.5px;">Last Active</th>
-                                <th class="text-muted text-uppercase text-end" style="font-size: 0.7rem; letter-spacing: 0.5px;">Score</th>
+                                @foreach($tableCols as [$label, $class])
+                                    <th class="th-label {{ $class }}">{{ $label }}</th>
+                                @endforeach
                             </tr>
                         </thead>
                         <tbody id="reportTableBody"></tbody>
@@ -482,58 +310,53 @@
 </div>
 
 <style>
+    .th-label { font-size: 0.7rem; letter-spacing: 0.5px; text-transform: uppercase; color: #6c757d; }
+
+    /* ── Stat cards ── */
+    .stat-card { border-radius: 12px; }
+    .stat-card .card-body { min-height: 84px; }
+    .stat-icon {
+        width: 48px; height: 48px; border-radius: 12px;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0; position: relative;
+    }
+    .stat-label {
+        position: relative;
+        font-size: 0.65rem; letter-spacing: 0.5px; text-transform: uppercase;
+        color: #6c757d; line-height: 1.25;
+    }
+    .stat-value {
+        position: relative;
+        font-weight: 700; font-size: 1.25rem; line-height: 1.3; min-height: 1.6rem;
+    }
+
+    /* ── Tables ── */
     .sticky-top th {
-        position: sticky;
-        top: 0;
-        background: #fff;
-        z-index: 10;
+        position: sticky; top: 0; background: #fff; z-index: 10;
         box-shadow: inset 0 -1px 0 #dee2e6;
     }
-    .table > :not(caption) > * > * {
-        padding: 0.75rem 0.6rem;
-        vertical-align: middle;
-    }
+    .table > :not(caption) > * > * { padding: 0.75rem 0.6rem; vertical-align: middle; }
     .avatar-circle {
-        width: 32px;
-        height: 32px;
-        border-radius: 50%;
-        background: #f1f1f1;
-        color: #333;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: 600;
-        font-size: 0.7rem;
-        flex-shrink: 0;
+        width: 32px; height: 32px; border-radius: 50%;
+        background: #f1f1f1; color: #333;
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 600; font-size: 0.7rem; flex-shrink: 0;
     }
     .role-badge {
-        padding: 4px 10px;
-        border-radius: 10px;
-        font-size: 0.65rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
+        padding: 4px 10px; border-radius: 10px;
+        font-size: 0.65rem; font-weight: 600;
+        text-transform: uppercase; letter-spacing: 0.5px;
     }
-    .role-badge.admin    { background: #000000; color: #ffffff; }
-    .role-badge.teacher  { background: #6c757d; color: #ffffff; }
-    .role-badge.student  { background: #f1f1f1; color: #333333; }
-    .activity-cell {
-        font-variant-numeric: tabular-nums;
-        font-weight: 500;
-    }
+    .role-badge.admin   { background: #000; color: #fff; }
+    .role-badge.teacher { background: #6c757d; color: #fff; }
+    .role-badge.student { background: #f1f1f1; color: #333; }
+    .activity-cell { font-variant-numeric: tabular-nums; font-weight: 500; }
     .activity-zero { color: #d1d5db; }
     .score-pill {
-        background: #000;
-        color: #fff;
-        padding: 4px 12px;
-        border-radius: 12px;
-        font-weight: 600;
-        font-size: 0.8rem;
-        display: inline-block;
+        background: #000; color: #fff; padding: 4px 12px;
+        border-radius: 12px; font-weight: 600; font-size: 0.8rem; display: inline-block;
     }
-    .table-hover tbody tr:hover {
-        background-color: #f8f9fa;
-    }
+    .table-hover tbody tr:hover { background-color: #f8f9fa; }
     .min-width-0 { min-width: 0; }
 
     [data-bs-theme="dark"] .sticky-top th { background: #0a0a0a; color: #aaa; }
@@ -542,11 +365,8 @@
     [data-bs-theme="dark"] .role-badge.student { background: #222; color: #ddd; }
     [data-bs-theme="dark"] .score-pill { background: #fff; color: #000; }
 
-    @keyframes skeleton-pulse {
-        0%   { opacity: 0.55; }
-        50%  { opacity: 1; }
-        100% { opacity: 0.55; }
-    }
+    /* ── Skeleton loading ── */
+    @keyframes skeleton-pulse { 0% { opacity: .55; } 50% { opacity: 1; } 100% { opacity: .55; } }
     .skeleton-box {
         display: block;
         background: linear-gradient(90deg, #eceff1 25%, #f5f6f8 37%, #eceff1 63%);
@@ -561,65 +381,40 @@
 
     .stat-card.is-loading .stat-label,
     .stat-card.is-loading .stat-value,
-    .stat-card.is-loading .stat-icon,
-    .stat-card.is-loading .stat-icon-lg {
-        visibility: hidden;
-    }
+    .stat-card.is-loading .stat-icon > i { visibility: hidden; }
+
     .stat-card.is-loading .stat-label::after,
     .stat-card.is-loading .stat-value::after,
-    .stat-card.is-loading .stat-icon::after,
-    .stat-card.is-loading .stat-icon-lg::after {
+    .stat-card.is-loading .stat-icon::after {
         content: '';
-        display: block;
+        position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+        visibility: visible;
         border-radius: 6px;
         background: linear-gradient(90deg, #eceff1 25%, #f5f6f8 37%, #eceff1 63%);
         background-size: 400% 100%;
         animation: skeleton-pulse 1.5s infinite ease-in-out;
-        visibility: visible;
-        position: absolute;
-        top: 50%;
-        left: 0;
-        transform: translateY(-50%);
     }
     .stat-card.is-loading .stat-label::after { width: 80px; height: 10px; }
     .stat-card.is-loading .stat-value::after { width: 48px; height: 20px; }
-    .stat-card.is-loading .stat-icon::after,
-    .stat-card.is-loading .stat-icon-lg::after {
-        width: 100%;
-        height: 100%;
-        border-radius: 12px;
-    }
-    .stat-card.is-loading .stat-icon,
-    .stat-card.is-loading .stat-icon-lg {
-        position: relative;
-        background: transparent !important;
-        color: transparent !important;
-    }
+    .stat-card.is-loading .stat-icon { background: transparent !important; }
+    .stat-card.is-loading .stat-icon::after { width: 100%; height: 100%; border-radius: 12px; }
+
     [data-bs-theme="dark"] .stat-card.is-loading .stat-label::after,
     [data-bs-theme="dark"] .stat-card.is-loading .stat-value::after,
-    [data-bs-theme="dark"] .stat-card.is-loading .stat-icon::after,
-    [data-bs-theme="dark"] .stat-card.is-loading .stat-icon-lg::after {
+    [data-bs-theme="dark"] .stat-card.is-loading .stat-icon::after {
         background: linear-gradient(90deg, #1a1a1a 25%, #2a2a2a 37%, #1a1a1a 63%);
         background-size: 400% 100%;
     }
 
     .table-refreshing { position: relative; }
     .table-refreshing::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: rgba(255,255,255,0.55);
-        backdrop-filter: blur(1px);
-        z-index: 5;
-        pointer-events: none;
+        content: ''; position: absolute; inset: 0;
+        background: rgba(255,255,255,0.55); backdrop-filter: blur(1px);
+        z-index: 5; pointer-events: none;
     }
     [data-bs-theme="dark"] .table-refreshing::after { background: rgba(10,10,10,0.55); }
 </style>
 @endsection
-
-@push('styles')
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.min.css">
-@endpush
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -629,7 +424,7 @@ let lastReportData = null;
 let debounceTimer = null;
 let currentRequest = null;
 
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
     loadReport();
 
     document.getElementById('searchInput').addEventListener('input', () => {
@@ -639,12 +434,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     ['roleFilter', 'sortBy', 'sortDir'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) {
-            el.addEventListener('change', () => {
-                console.log('[filter change]', id, '=', el.value);
-                loadReport();
-            });
-        }
+        if (el) el.addEventListener('change', loadReport);
     });
 });
 
@@ -662,9 +452,7 @@ function buildQuery() {
 }
 
 function setStatCardsSkeleton(on) {
-    document.querySelectorAll('.stat-card').forEach(card => {
-        card.classList.toggle('is-loading', on);
-    });
+    document.querySelectorAll('.stat-card').forEach(card => card.classList.toggle('is-loading', on));
 }
 
 async function loadReport() {
@@ -684,15 +472,12 @@ async function loadReport() {
     if (isFirstLoad) {
         if (skeleton) skeleton.style.display = 'block';
         if (content)  content.style.display  = 'none';
-    } else {
-        if (tableWrap) tableWrap.classList.add('table-refreshing');
+    } else if (tableWrap) {
+        tableWrap.classList.add('table-refreshing');
     }
 
-    const qs = buildQuery();
-    console.log('[loadReport] fetching', qs);
-
     try {
-        const res  = await fetch('/admin/api/user-activities/report?' + qs, {
+        const res  = await fetch('/admin/api/user-activities/report?' + buildQuery(), {
             headers: { 'Accept': 'application/json' },
             signal: controller.signal,
         });
@@ -704,45 +489,52 @@ async function loadReport() {
         }
 
         lastReportData = json.data;
-        renderStats(json.data);
-        renderTable(json.data.rows);
-        renderCharts(json.data);
-        renderVideoViews(json.data);
-        renderArticleViews(json.data);
+        const d = json.data;
+
+        // Each section renders on its own, so one failure can't blank the others
+        [
+            () => renderStats(d),
+            () => renderTable(d.rows),
+            () => renderCharts(d),
+            () => renderVideoViews(d),
+            () => renderArticleViews(d),
+        ].forEach(fn => {
+            try { fn(); } catch (err) { console.error('Render step failed:', err); }
+        });
     } catch (e) {
-        if (e.name === 'AbortError') {
-            console.log('[loadReport] aborted previous request');
-            return;
-        }
+        if (e.name === 'AbortError') return;
         console.error(e);
-        showToast('Error loading report', 'danger');
+        showToast('Error loading report: ' + e.message, 'danger');
     } finally {
         if (currentRequest === controller) currentRequest = null;
         setStatCardsSkeleton(false);
         if (isFirstLoad) {
             if (skeleton) skeleton.style.display = 'none';
             if (content)  content.style.display  = 'block';
-        } else {
-            if (tableWrap) tableWrap.classList.remove('table-refreshing');
+        } else if (tableWrap) {
+            tableWrap.classList.remove('table-refreshing');
         }
     }
 }
 
 function renderStats(data) {
     const t = data.totals || {};
+    const set = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = fmt(val ?? 0);
+    };
 
-    document.getElementById('stat-articles').textContent      = fmt(data.article_views?.total ?? 0);
-    document.getElementById('stat-videos').textContent        = fmt(data.video_views?.total ?? 0);
-    document.getElementById('stat-facts').textContent         = fmt(t.factsRead ?? 0);
-    document.getElementById('stat-games').textContent         = fmt(t.gamesCompleted ?? 0);
-    document.getElementById('stat-personalities').textContent = fmt(t.personalityview ?? 0);
-    document.getElementById('stat-quizzes').textContent       = fmt(t.quizzesCompleted ?? 0);
-    document.getElementById('stat-active').textContent        = fmt(data.active_user_count ?? 0);
-    document.getElementById('stat-stars').textContent         = fmt(t.cosmicStars ?? 0);
-    document.getElementById('stat-enrollments').textContent   = fmt(t.courseEnrollments ?? 0);
-    document.getElementById('stat-lessons').textContent       = fmt(t.completedLessons ?? 0);
-    document.getElementById('stat-courses-completed').textContent = fmt(t.completedCourses ?? 0);
-    document.getElementById('stat-course-quizzes').textContent = fmt(t.completedQuizzes ?? 0);
+    set('stat-articles',          data.article_views?.total);
+    set('stat-videos',            data.video_views?.total);
+    set('stat-facts',             t.factsRead);
+    set('stat-games',             t.gamesCompleted);
+    set('stat-personalities',     t.personalityview);
+    set('stat-active',            data.active_user_count);
+    set('stat-stars',             t.cosmicStars);
+    set('stat-enrollments',       t.courseEnrollments);
+    set('stat-lessons',           t.completedLessons);
+    set('stat-courses-completed', t.completedCourses);
+    set('stat-course-quizzes',    t.completedQuizzes);
 }
 
 function renderTable(rows) {
@@ -758,38 +550,36 @@ function renderTable(rows) {
                         <small>Try adjusting filters or check back later.</small>
                     </div>
                 </td>
-            </tr>
-        `;
+            </tr>`;
         return;
     }
 
-    let html = '';
-    rows.forEach((u, idx) => {
-        const initials   = (u.username || 'U').substring(0, 2).toUpperCase();
-        const a          = u.activities || {};
-        const prog       = u.progress || {};
+    const cell = (val) => (!val || val === 0)
+        ? `<td class="text-center activity-cell activity-zero">0</td>`
+        : `<td class="text-center activity-cell">${escapeHtml(String(val))}</td>`;
+
+    tbody.innerHTML = rows.map((u, idx) => {
+        const initials    = (u.username || 'U').substring(0, 2).toUpperCase();
+        const a           = u.activities || {};
+        const prog        = u.progress || {};
         const lessonsDone = prog.total_completed_lessons ?? 0;
         const coursesDone = prog.completed_courses ?? 0;
-        const lastActive = u.last_activity ? formatDate(u.last_activity) : '—';
+        const lastActive  = u.last_activity ? formatDate(u.last_activity) : '—';
+        const role        = escapeHtml(u.role || 'student');
 
-        const cell = (val) => {
-            if (!val || val === 0) return `<td class="text-center activity-cell activity-zero">0</td>`;
-            return `<td class="text-center activity-cell">${escapeHtml(String(val))}</td>`;
-        };
-
-        html += `
+        return `
             <tr>
                 <td class="text-center text-muted">${idx + 1}</td>
                 <td>
                     <div class="d-flex align-items-center">
-                        <div class="avatar-circle me-2">${initials}</div>
+                        <div class="avatar-circle me-2">${escapeHtml(initials)}</div>
                         <div>
                             <div class="fw-bold text-dark">${escapeHtml(u.username || 'Unknown')}</div>
                             <div class="text-muted" style="font-size: 0.75rem;">${escapeHtml(u.email || '—')}</div>
                         </div>
                     </div>
                 </td>
-                <td class="text-center"><span class="role-badge ${u.role || 'student'}">${escapeHtml(u.role || 'student')}</span></td>
+                <td class="text-center"><span class="role-badge ${role}">${role}</span></td>
                 ${cell(a.articlesRead)}
                 ${cell(a.factsRead)}
                 ${cell(a.videosWatched)}
@@ -805,45 +595,40 @@ function renderTable(rows) {
                 ${cell(coursesDone)}
                 <td class="text-center text-muted" style="font-size: 0.78rem;">${lastActive}</td>
                 <td class="text-end"><span class="score-pill">${u.engagement_score ?? 0}</span></td>
-            </tr>
-        `;
-    });
+            </tr>`;
+    }).join('');
+}
 
-    tbody.innerHTML = html;
+function rankedList(items, subtitleOf) {
+    return items.map((item, i) => {
+        const rankColor = ['#dc3545', '#fd7e14', '#ffc107', '#0d6efd'][i] || '#6c757d';
+        const sub = subtitleOf(item);
+        return `
+            <div class="d-flex align-items-center gap-3 py-2 ${i < items.length - 1 ? 'border-bottom' : ''}">
+                <div class="d-flex align-items-center justify-content-center flex-shrink-0"
+                     style="width:32px;height:32px;border-radius:50%;background:${rankColor};color:#fff;font-weight:700;font-size:0.85rem;">
+                    ${i + 1}
+                </div>
+                <div class="flex-grow-1 min-width-0">
+                    <div class="fw-semibold text-dark text-truncate" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
+                    <div class="text-muted text-truncate" style="font-size: 0.72rem;" title="${escapeHtml(sub)}">${escapeHtml(sub || '—')}</div>
+                </div>
+                <div class="text-end flex-shrink-0">
+                    <span class="score-pill"><i class="fas fa-eye me-1"></i>${fmt(item.views)}</span>
+                </div>
+            </div>`;
+    }).join('');
 }
 
 function renderVideoViews(data) {
-    const vv = data.video_views || { total: 0, top_video: null, top_videos: [], videos: [] };
+    const vv = data.video_views || { total: 0, top_videos: [], videos: [] };
 
     const topContainer = document.getElementById('topVideosContainer');
     if (topContainer) {
         const top = vv.top_videos || [];
-        if (top.length === 0) {
-            topContainer.innerHTML = `<p class="text-muted text-center py-4 mb-0">No video views recorded yet.</p>`;
-        } else {
-            topContainer.innerHTML = top.map((v, i) => {
-                const rankColor = ['#dc3545', '#fd7e14', '#ffc107', '#0d6efd'][i] || '#6c757d';
-                return `
-                    <div class="d-flex align-items-center gap-3 py-2 ${i < top.length - 1 ? 'border-bottom' : ''}">
-                        <div class="d-flex align-items-center justify-content-center flex-shrink-0"
-                             style="width:32px;height:32px;border-radius:50%;background:${rankColor};color:#fff;font-weight:700;font-size:0.85rem;">
-                            ${i + 1}
-                        </div>
-                        <div class="flex-grow-1 min-width-0">
-                            <div class="fw-semibold text-dark text-truncate" title="${escapeHtml(v.title)}">
-                                ${escapeHtml(v.title)}
-                            </div>
-                            <div class="text-muted text-truncate" style="font-size: 0.72rem;" title="${escapeHtml(v.course || '')}">
-                                ${escapeHtml(v.course || '—')}
-                            </div>
-                        </div>
-                        <div class="text-end flex-shrink-0">
-                            <span class="score-pill"><i class="fas fa-eye me-1"></i>${fmt(v.views)}</span>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
+        topContainer.innerHTML = top.length
+            ? rankedList(top, v => v.course || '')
+            : `<p class="text-muted text-center py-4 mb-0">No video views recorded yet.</p>`;
     }
 
     const tbody = document.getElementById('videoViewsTableBody');
@@ -863,42 +648,18 @@ function renderVideoViews(data) {
             </td>
             <td class="text-muted" style="font-size: 0.8rem;">${escapeHtml(v.course || '—')}</td>
             <td class="text-center activity-cell">${fmt(v.views)}</td>
-        </tr>
-    `).join('');
+        </tr>`).join('');
 }
 
 function renderArticleViews(data) {
-    const av = data.article_views || { total: 0, top_article: null, top_articles: [], articles: [] };
+    const av = data.article_views || { total: 0, top_articles: [], articles: [] };
 
     const topContainer = document.getElementById('topArticlesContainer');
     if (topContainer) {
         const top = av.top_articles || [];
-        if (top.length === 0) {
-            topContainer.innerHTML = `<p class="text-muted text-center py-4 mb-0">No article views recorded yet.</p>`;
-        } else {
-            topContainer.innerHTML = top.map((a, i) => {
-                const rankColor = ['#dc3545', '#fd7e14', '#ffc107', '#0d6efd'][i] || '#6c757d';
-                return `
-                    <div class="d-flex align-items-center gap-3 py-2 ${i < top.length - 1 ? 'border-bottom' : ''}">
-                        <div class="d-flex align-items-center justify-content-center flex-shrink-0"
-                             style="width:32px;height:32px;border-radius:50%;background:${rankColor};color:#fff;font-weight:700;font-size:0.85rem;">
-                            ${i + 1}
-                        </div>
-                        <div class="flex-grow-1 min-width-0">
-                            <div class="fw-semibold text-dark text-truncate" title="${escapeHtml(a.title)}">
-                                ${escapeHtml(a.title)}
-                            </div>
-                            <div class="text-muted text-truncate" style="font-size: 0.72rem;" title="${escapeHtml(a.category || a.author || '')}">
-                                ${escapeHtml(a.category || a.author || '—')}
-                            </div>
-                        </div>
-                        <div class="text-end flex-shrink-0">
-                            <span class="score-pill"><i class="fas fa-eye me-1"></i>${fmt(a.views)}</span>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
+        topContainer.innerHTML = top.length
+            ? rankedList(top, a => a.category || a.author || '')
+            : `<p class="text-muted text-center py-4 mb-0">No article views recorded yet.</p>`;
     }
 
     const tbody = document.getElementById('articleViewsTableBody');
@@ -918,15 +679,18 @@ function renderArticleViews(data) {
             </td>
             <td class="text-muted" style="font-size: 0.8rem;">${escapeHtml(a.category || '—')}</td>
             <td class="text-center activity-cell">${fmt(a.views)}</td>
-        </tr>
-    `).join('');
+        </tr>`).join('');
 }
 
 function renderCharts(data) {
+    if (typeof Chart === 'undefined') {
+        console.error('Chart.js failed to load');
+        return;
+    }
+
     const isDark    = document.documentElement.getAttribute('data-bs-theme') === 'dark';
-    const textColor = isDark ? '#aaa' : '#666';
     const gridColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
-    Chart.defaults.color = textColor;
+    Chart.defaults.color = isDark ? '#aaa' : '#666';
     Chart.defaults.font.family = "'Segoe UI', system-ui, sans-serif";
 
     const lightPalette = ['#8ab4ff', '#75c594', '#ffcc66', '#f69595', '#b0b7bd', '#96e6c9'];
@@ -946,13 +710,9 @@ function renderCharts(data) {
             }]
         },
         options: {
-            responsive: true,
-            maintainAspectRatio: false,
+            responsive: true, maintainAspectRatio: false,
             plugins: { legend: { display: false } },
-            scales: {
-                y: { beginAtZero: true, grid: { color: gridColor } },
-                x: { grid: { display: false } }
-            }
+            scales: { y: { beginAtZero: true, grid: { color: gridColor } }, x: { grid: { display: false } } }
         }
     });
 
@@ -972,13 +732,9 @@ function renderCharts(data) {
         },
         options: {
             indexAxis: 'y',
-            responsive: true,
-            maintainAspectRatio: false,
+            responsive: true, maintainAspectRatio: false,
             plugins: { legend: { display: false } },
-            scales: {
-                x: { beginAtZero: true, grid: { color: gridColor } },
-                y: { grid: { display: false } }
-            }
+            scales: { x: { beginAtZero: true, grid: { color: gridColor } }, y: { grid: { display: false } } }
         }
     });
 
@@ -997,8 +753,7 @@ function renderCharts(data) {
             }]
         },
         options: {
-            responsive: true,
-            maintainAspectRatio: false,
+            responsive: true, maintainAspectRatio: false,
             plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12 } } },
             cutout: '60%'
         }
@@ -1025,13 +780,9 @@ function renderCharts(data) {
             }]
         },
         options: {
-            responsive: true,
-            maintainAspectRatio: false,
+            responsive: true, maintainAspectRatio: false,
             plugins: { legend: { display: false } },
-            scales: {
-                y: { beginAtZero: true, grid: { color: gridColor } },
-                x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } }
-            }
+            scales: { y: { beginAtZero: true, grid: { color: gridColor } }, x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } } }
         }
     });
 }
@@ -1047,10 +798,9 @@ async function exportReport(type) {
     const btn = document.getElementById(type === 'pdf' ? 'btnExportPdf' : 'btnExportExcel');
     const originalHtml = btn ? btn.innerHTML : null;
 
-    const qs  = buildQuery();
-    const url = type === 'excel'
-        ? '/admin/api/user-activities/export/excel?' + qs
-        : '/admin/api/user-activities/export/pdf?' + qs;
+    const url = (type === 'excel'
+        ? '/admin/api/user-activities/export/excel?'
+        : '/admin/api/user-activities/export/pdf?') + buildQuery();
 
     if (btn) {
         btn.disabled = true;
@@ -1076,7 +826,7 @@ async function exportReport(type) {
             const blob = await res.blob();
             const htmlUrl = URL.createObjectURL(blob);
             window.open(htmlUrl, '_blank');
-            setTimeout(() => URL.revokeObjectURL(htmlUrl), 60_000);
+            setTimeout(() => URL.revokeObjectURL(htmlUrl), 60000);
             showToast('PDF engine not installed — opened printable view. Use Ctrl+P → Save as PDF.', 'info');
             return;
         }
@@ -1145,22 +895,16 @@ function showToast(message, type = 'info') {
         document.body.appendChild(container);
     }
     const id = 'toast-' + Date.now();
-    const html = `
-        <div id="${id}" class="toast show align-items-center text-white bg-${type === 'danger' ? 'danger' : type === 'success' ? 'success' : 'dark'} border-0" role="alert" style="border-radius: 10px;">
+    const bg = type === 'danger' ? 'danger' : type === 'success' ? 'success' : 'dark';
+    const icon = type === 'success' ? 'check-circle' : 'exclamation-circle';
+    container.insertAdjacentHTML('beforeend', `
+        <div id="${id}" class="toast show align-items-center text-white bg-${bg} border-0" role="alert" style="border-radius: 10px;">
             <div class="d-flex">
-                <div class="toast-body">
-                    <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'} me-2"></i>
-                    ${escapeHtml(message)}
-                </div>
+                <div class="toast-body"><i class="fas fa-${icon} me-2"></i>${escapeHtml(message)}</div>
                 <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
             </div>
-        </div>
-    `;
-    container.insertAdjacentHTML('beforeend', html);
-    setTimeout(() => {
-        const el = document.getElementById(id);
-        if (el) el.remove();
-    }, 5000);
+        </div>`);
+    setTimeout(() => document.getElementById(id)?.remove(), 5000);
 }
 </script>
 @endpush
