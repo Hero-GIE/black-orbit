@@ -32,12 +32,6 @@ class UserActivityController extends Controller
         return (string) env('FIREBASE_PROJECT_ID', '');
     }
 
-    /**
-     * Safely extract an integer from a Firestore value object.
-     * Handles integerValue, doubleValue, stringValue, and nullValue.
-     * This is critical because Firestore can return the same numeric field
-     * in different shapes depending on how it was written.
-     */
     private function intFromFirestore(?array $field): int
     {
         if (!$field) return 0;
@@ -84,6 +78,8 @@ class UserActivityController extends Controller
             $videoViews       = $snapshot['videoViews'];
             $articleViews     = $snapshot['articleViews'];
             $progressMap      = $snapshot['progress'] ?? [];
+            $gameStats        = $snapshot['gameStats'] ?? [];
+            $academyStats     = $snapshot['academyStats'] ?? [];
 
             $rows = [];
             $totals = [
@@ -106,10 +102,6 @@ class UserActivityController extends Controller
             foreach ($activities as $doc) {
                 $fields = $doc['fields'] ?? [];
 
-                // ── Resolve userId with all fallbacks ──
-                //   1. userid.stringValue (normal case)
-                //   2. uid.stringValue (alternate schema)
-                //   3. Firestore doc ID (always present)
                 $userId = '';
                 if (!empty($fields['userid']['stringValue'])) {
                     $userId = $fields['userid']['stringValue'];
@@ -126,7 +118,6 @@ class UserActivityController extends Controller
                 $enrolled = $enrollmentCounts[$userId] ?? 0;
                 $lastActivity = $lastActivityMap[$userId] ?? null;
 
-                // ── Safely extract all counters regardless of Firestore shape ──
                 $articlesRead     = $this->intFromFirestore($fields['articlesRead']     ?? null);
                 $factsRead        = $this->intFromFirestore($fields['factsRead']        ?? null);
                 $videosWatched    = $this->intFromFirestore($fields['videosWatched']    ?? null);
@@ -210,7 +201,6 @@ class UserActivityController extends Controller
                 $byRole[$r]['users']++;
             }
 
-            // ── Sort with proper type handling ──
             usort($rows, function ($a, $b) use ($sortBy, $sortDir) {
                 $av = $this->sortValue($a, $sortBy);
                 $bv = $this->sortValue($b, $sortBy);
@@ -221,7 +211,6 @@ class UserActivityController extends Controller
                     $cmp = $av <=> $bv;
                 }
 
-                // Stable tie-breaker
                 if ($cmp === 0) {
                     $cmp = ($b['engagement_score'] ?? 0) <=> ($a['engagement_score'] ?? 0);
                 }
@@ -232,30 +221,20 @@ class UserActivityController extends Controller
                 return $sortDir === 'asc' ? $cmp : -$cmp;
             });
 
-            Log::info('[fetchReport] sorted', [
-                'sort_by'   => $sortBy,
-                'sort_dir'  => $sortDir,
-                'row_count' => count($rows),
-                'first_5'   => array_map(fn($r) => [
-                    'username' => $r['username'],
-                    'value'    => $this->sortValue($r, $sortBy),
-                ], array_slice($rows, 0, 5)),
-            ]);
-
             $topUsers = array_slice(array_map(fn($r) => [
                 'username'         => $r['username'],
                 'role'             => $r['role'],
                 'engagement_score' => $r['engagement_score'],
             ], $rows), 0, 10);
 
-$engagementByType = [
-    ['label' => 'Articles Read',        'value' => $articleViews['total_views'],  'color' => '#8ab4ff'],
-    ['label' => 'Facts Read',           'value' => $totals['factsRead'],          'color' => '#75c594'],
-    ['label' => 'Videos Watched',       'value' => $videoViews['total_views'],    'color' => '#ffcc66'],
-    ['label' => 'Games Completed',      'value' => $totals['gamesCompleted'],     'color' => '#f69595'],
-    ['label' => 'Personalities Viewed', 'value' => $totals['personalityview'],    'color' => '#b0b7bd'],
-    ['label' => 'Quizzes Completed',    'value' => $totals['quizzesCompleted'],   'color' => '#96e6c9'],
-];
+            $engagementByType = [
+                ['label' => 'Articles Read',        'value' => $articleViews['total_views'],  'color' => '#8ab4ff'],
+                ['label' => 'Facts Read',            'value' => $totals['factsRead'],          'color' => '#75c594'],
+                ['label' => 'Videos Watched',       'value' => $videoViews['total_views'],    'color' => '#ffcc66'],
+                ['label' => 'Games Completed',      'value' => $totals['gamesCompleted'],     'color' => '#f69595'],
+                ['label' => 'Personalities Viewed', 'value' => $totals['personalityview'],    'color' => '#b0b7bd'],
+                ['label' => 'Quizzes Completed',    'value' => $totals['quizzesCompleted'],   'color' => '#96e6c9'],
+            ];
 
             $engagementByRole = [];
             foreach ($byRole as $roleName => $counts) {
@@ -293,6 +272,8 @@ $engagementByType = [
                         'total_completed_courses' => $totals['completedCourses'],
                         'users_with_progress'     => count(array_filter($progressMap, fn($p) => !empty($p['courses']))),
                     ],
+                    'game_stats'    => $gameStats,
+                    'academy_stats' => $academyStats,
                 ],
             ]);
         } catch (\Throwable $e) {
@@ -324,6 +305,8 @@ $engagementByType = [
             $videoViews   = $this->fetchVideoViews($projectId, $token);
             $articleViews = $this->fetchArticleViews($projectId, $token);
             $progress     = $this->fetchProgressMap($projectId, $token);
+            $gameStats    = $this->fetchGameStats($projectId, $token);
+            $academyStats = $this->fetchAcademyStats($projectId, $token);
 
             [$lastActivity, $overTime] = $this->fetchActivityLogStats($projectId, $token);
 
@@ -338,14 +321,12 @@ $engagementByType = [
                 'videoViews'   => $videoViews,
                 'articleViews' => $articleViews,
                 'progress'     => $progress,
+                'gameStats'    => $gameStats,
+                'academyStats' => $academyStats,
             ];
         });
     }
 
-    /**
-     * Return the value used for sorting. Type is mixed because username
-     * sort returns a string, all numeric fields return int.
-     */
     private function sortValue(array $row, string $sortBy): mixed
     {
         return match ($sortBy) {
@@ -433,8 +414,6 @@ $engagementByType = [
 
         $docs = $this->fetchAllDocuments($projectId, $token, 'articles');
 
-        Log::info('[fetchArticleViews] docs fetched', ['count' => count($docs)]);
-
         foreach ($docs as $doc) {
             $fields    = $doc['fields'] ?? [];
             $articleId = basename($doc['name'] ?? '');
@@ -458,12 +437,6 @@ $engagementByType = [
             $totalViews += $views;
         }
 
-        Log::info('[fetchArticleViews] summary', [
-            'article_count' => count($articles),
-            'total_views'   => $totalViews,
-            'top_article'   => $articles[0]['title'] ?? null,
-        ]);
-
         usort($articles, fn($a, $b) => $b['views'] <=> $a['views']);
 
         return [
@@ -478,8 +451,6 @@ $engagementByType = [
         $map = [];
 
         $progressDocs = $this->fetchAllDocuments($projectId, $token, 'progress');
-
-        Log::info('[fetchProgressMap] user progress docs', ['count' => count($progressDocs)]);
 
         foreach ($progressDocs as $progressDoc) {
             $userId = basename($progressDoc['name'] ?? '');
@@ -532,11 +503,6 @@ $engagementByType = [
                 'courses'                 => $courses,
             ];
         }
-
-        Log::info('[fetchProgressMap] summary', [
-            'users_with_progress' => count($map),
-            'sample'              => array_slice(array_keys($map), 0, 3),
-        ]);
 
         return $map;
     }
@@ -603,11 +569,12 @@ $engagementByType = [
         return $map;
     }
 
-    private function fetchEnrollmentCounts(string $projectId, string $token): array
-    {
-        $docs = $this->fetchAllDocuments($projectId, $token, 'courses');
-        $counts = [];
+private function fetchEnrollmentCounts(string $projectId, string $token): array
+{
+    $counts = [];
 
+    foreach (['space_academy', 'courses'] as $collection) {
+        $docs = $this->fetchAllDocuments($projectId, $token, $collection);
         foreach ($docs as $doc) {
             $fields = $doc['fields'] ?? [];
             foreach ($fields['enrolledUsers']['arrayValue']['values'] ?? [] as $val) {
@@ -617,62 +584,300 @@ $engagementByType = [
                 }
             }
         }
-
-        return $counts;
     }
 
-    private function fetchVideoViews(string $projectId, string $token): array
+    return $counts;
+}
+
+ private function fetchVideoViews(string $projectId, string $token): array
+{
+    $videos     = [];
+    $totalViews = 0;
+
+    // Source A: space_academy lessons
+    $academyDocs = $this->fetchAllDocuments($projectId, $token, 'space_academy');
+    foreach ($academyDocs as $courseDoc) {
+        $courseId = basename($courseDoc['name'] ?? '');
+        if (empty($courseId)) continue;
+        $courseName = $courseDoc['fields']['coursename']['stringValue'] ?? '';
+
+        $lessons = $this->fetchAllDocuments(
+            $projectId, $token, "space_academy/{$courseId}/lessons"
+        );
+        foreach ($lessons as $lessonDoc) {
+            $fields   = $lessonDoc['fields'] ?? [];
+            $lessonId = basename($lessonDoc['name'] ?? '');
+            if (empty($lessonId)) continue;
+
+            $videoUrl = $fields['videourl']['stringValue'] ?? '';
+            if ($videoUrl === '') continue;
+
+            $views = $this->intFromFirestore($fields['views'] ?? null)
+                   + $this->intFromFirestore($fields['viewCount'] ?? null);
+
+            $videos[] = [
+                'video_id'  => $lessonId,
+                'lesson_id' => $fields['lessonid']['stringValue'] ?? $lessonId,
+                'course_id' => $fields['courseid']['stringValue'] ?? $courseId,
+                'course'    => $courseName,
+                'title'     => $fields['title']['stringValue'] ?? 'Untitled lesson',
+                'video_url' => $videoUrl,
+                'views'     => $views,
+            ];
+            $totalViews += $views;
+        }
+    }
+
+    // Source B: courses lessons
+    $courseDocs = $this->fetchAllDocuments($projectId, $token, 'courses');
+    foreach ($courseDocs as $courseDoc) {
+        $courseId = basename($courseDoc['name'] ?? '');
+        if (empty($courseId)) continue;
+        $courseName = $courseDoc['fields']['coursename']['stringValue'] ?? '';
+
+        $lessons = $this->fetchAllDocuments(
+            $projectId, $token, "courses/{$courseId}/lessons"
+        );
+        foreach ($lessons as $lessonDoc) {
+            $fields   = $lessonDoc['fields'] ?? [];
+            $lessonId = basename($lessonDoc['name'] ?? '');
+            if (empty($lessonId)) continue;
+
+            $videoUrl = $fields['videourl']['stringValue'] ?? '';
+            if ($videoUrl === '') continue;
+
+            $views = $this->intFromFirestore($fields['views'] ?? null)
+                   + $this->intFromFirestore($fields['viewCount'] ?? null);
+
+            $videos[] = [
+                'video_id'  => $lessonId,
+                'lesson_id' => $fields['lessonid']['stringValue'] ?? $lessonId,
+                'course_id' => $fields['courseid']['stringValue'] ?? $courseId,
+                'course'    => $courseName,
+                'title'     => $fields['title']['stringValue'] ?? 'Untitled lesson',
+                'video_url' => $videoUrl,
+                'views'     => $views,
+            ];
+            $totalViews += $views;
+        }
+    }
+
+    usort($videos, fn($a, $b) => $b['views'] <=> $a['views']);
+
+    return [
+        'videos'      => $videos,
+        'total_views' => $totalViews,
+        'top_video'   => $videos[0] ?? null,
+    ];
+}
+
+    /**
+     * Aggregate stats from the `devices` collection.
+     * Each doc = one game install. All counters live in doc.fields.counters.mapValue.fields.
+     */
+    private function fetchGameStats(string $projectId, string $token): array
     {
-        $videos     = [];
-        $totalViews = 0;
+        $docs = $this->fetchAllDocuments($projectId, $token, 'devices');
 
-        $courses = $this->fetchAllDocuments($projectId, $token, 'courses');
+        $totalDevices   = 0;
+        $totalSessions  = 0;
+        $totalSeconds   = 0;
+        $totalMissions  = 0;
+        $moonDescents   = 0;
+        $sceneSeconds   = [];
+        $sceneEnters    = [];
+        $devices        = [];
 
-        foreach ($courses as $courseDoc) {
-            $courseId = basename($courseDoc['name'] ?? '');
-            if (empty($courseId)) continue;
+        foreach ($docs as $doc) {
+            $fields   = $doc['fields'] ?? [];
+            $deviceId = basename($doc['name'] ?? '');
+            if ($deviceId === '') continue;
 
-            $courseFields = $courseDoc['fields'] ?? [];
-            $courseName   = $courseFields['coursename']['stringValue'] ?? '';
+            $player   = $fields['player']['mapValue']['fields']   ?? [];
+            $counters = $fields['counters']['mapValue']['fields'] ?? [];
+            $meta     = $fields['meta']['mapValue']['fields']     ?? [];
 
-            $lessons = $this->fetchAllDocuments(
-                $projectId,
-                $token,
-                "courses/{$courseId}/lessons"
-            );
+            $sessions  = $this->intFromFirestore($meta['sessions']    ?? null);
+            $playSec   = $this->intFromFirestore($meta['playSeconds'] ?? null);
+            $lastSeen  = $meta['lastSeen']['timestampValue'] ?? ($meta['lastSeen']['stringValue'] ?? '');
 
-            foreach ($lessons as $lessonDoc) {
-                $fields   = $lessonDoc['fields'] ?? [];
-                $lessonId = basename($lessonDoc['name'] ?? '');
-                if (empty($lessonId)) continue;
-
-                $videoUrl = $fields['videourl']['stringValue'] ?? '';
-                if ($videoUrl === '') continue;
-
-                $views = $this->intFromFirestore($fields['viewCount'] ?? null);
-
-                $videos[] = [
-                    'video_id'  => $lessonId,
-                    'lesson_id' => $fields['lessonid']['stringValue'] ?? $lessonId,
-                    'course_id' => $fields['courseid']['stringValue'] ?? $courseId,
-                    'course'    => $courseName,
-                    'title'     => $fields['title']['stringValue'] ?? 'Untitled lesson',
-                    'video_url' => $videoUrl,
-                    'views'     => $views,
-                ];
-
-                $totalViews += $views;
+            $missions = 0;
+            $moonDone = 0;
+            foreach ($counters as $key => $val) {
+                if (str_starts_with($key, 'mission_complete.')) {
+                    $missions += $this->intFromFirestore($val);
+                }
+                if (str_starts_with($key, 'moon_descent.')) {
+                    $moonDone += $this->intFromFirestore($val);
+                }
             }
+
+            foreach ($counters as $key => $val) {
+                $n = $this->intFromFirestore($val);
+                if (str_starts_with($key, 'seconds.')) {
+                    $scene = substr($key, strlen('seconds.'));
+                    $sceneSeconds[$scene] = ($sceneSeconds[$scene] ?? 0) + $n;
+                } elseif (str_starts_with($key, 'scene.')) {
+                    $scene = substr($key, strlen('scene.'));
+                    $sceneEnters[$scene] = ($sceneEnters[$scene] ?? 0) + $n;
+                }
+            }
+
+            $totalDevices++;
+            $totalSessions += $sessions;
+            $totalSeconds  += $playSec;
+            $totalMissions += $missions;
+            $moonDescents  += $moonDone;
+
+            $devices[] = [
+                'device_id'  => $deviceId,
+                'commander'  => $player['commander']['stringValue'] ?? '—',
+                'pilot'      => $player['pilot']['stringValue']     ?? '—',
+                'location'   => $player['location']['stringValue']  ?? '—',
+                'spaceship'  => $player['spaceship']['stringValue'] ?? '—',
+                'sessions'   => $sessions,
+                'play_hours' => round($playSec / 3600, 2),
+                'missions'   => $missions,
+                'moon_done'  => $moonDone,
+                'last_seen'  => $lastSeen,
+                'os'         => $meta['os']['stringValue']         ?? '',
+                'platform'   => $meta['platform']['stringValue']   ?? '',
+                'version'    => $meta['appVersion']['stringValue'] ?? '',
+            ];
         }
 
-        usort($videos, fn($a, $b) => $b['views'] <=> $a['views']);
+        usort($devices, fn($a, $b) => $b['play_hours'] <=> $a['play_hours']);
+
+        $allScenes = array_unique(array_merge(array_keys($sceneSeconds), array_keys($sceneEnters)));
+        $topScenes = [];
+        foreach ($allScenes as $name) {
+            $topScenes[] = [
+                'title'   => $name,
+                'minutes' => round(($sceneSeconds[$name] ?? 0) / 60, 1),
+                'enters'  => $sceneEnters[$name] ?? 0,
+            ];
+        }
+        usort($topScenes, fn($a, $b) => $b['minutes'] <=> $a['minutes']);
 
         return [
-            'videos'      => $videos,
-            'total_views' => $totalViews,
-            'top_video'   => $videos[0] ?? null,
+            'total_devices'    => $totalDevices,
+            'total_sessions'   => $totalSessions,
+            'total_hours'      => round($totalSeconds / 3600, 2),
+            'avg_session_min'  => $totalSessions > 0
+                ? round(($totalSeconds / 60) / $totalSessions, 1)
+                : 0,
+            'total_missions'   => $totalMissions,
+            'moon_completions' => $moonDescents,
+            'top_scenes'       => $topScenes,
+            'devices'          => $devices,
         ];
     }
+
+private function fetchAcademyStats(string $projectId, string $token): array
+{
+    $totalCourses     = 0;
+    $totalCourseViews = 0;
+    $totalLessons     = 0;
+    $totalLessonViews = 0;
+    $catalog          = [];
+
+    // ── Source A: space_academy (lessons inside doc as `article` array) ──
+    $academyDocs = $this->fetchAllDocuments($projectId, $token, 'space_academy');
+    foreach ($academyDocs as $courseDoc) {
+        $courseId     = basename($courseDoc['name'] ?? '');
+        $courseFields = $courseDoc['fields'] ?? [];
+        if ($courseId === '') continue;
+        if (!isset($courseFields['coursename'])) continue;
+
+        $courseName  = $courseFields['coursename']['stringValue'] ?? 'Untitled';
+        $courseViews = $this->intFromFirestore($courseFields['views'] ?? null);
+        $lessonCount = $this->intFromFirestore($courseFields['lessoncount'] ?? null);
+        $lessonViews = 0;
+
+        // Lessons that live inside this doc (as a subcollection in console,
+        // but stored as `article` blocks inside the lesson docs)
+        $lessons = $this->fetchAllDocuments(
+            $projectId, $token, "space_academy/{$courseId}/lessons"
+        );
+        foreach ($lessons as $lessonDoc) {
+            $lf = $lessonDoc['fields'] ?? [];
+            $lessonViews += $this->intFromFirestore($lf['views'] ?? null)
+                          + $this->intFromFirestore($lf['viewCount'] ?? null);
+        }
+
+        $totalCourses++;
+        $totalCourseViews += $courseViews;
+        $totalLessons     += count($lessons) ?: $lessonCount;
+        $totalLessonViews += $lessonViews;
+
+        $catalog[] = [
+            'course_id'    => $courseId,
+            'course_name'  => $courseName,
+            'description'  => $courseFields['description']['stringValue'] ?? '',
+            'image'        => $courseFields['coverimage']['stringValue']
+                           ?? ($courseFields['image']['stringValue'] ?? ''),
+            'views'        => $courseViews,
+            'lesson_count' => count($lessons) ?: $lessonCount,
+            'lesson_views' => $lessonViews,
+            'order'        => $this->intFromFirestore($courseFields['order'] ?? null),
+            'source'       => 'space_academy',
+            'category'     => '',
+            'level'        => '',
+        ];
+    }
+
+    // ── Source B: courses (lessons in courses/{id}/lessons subcollection) ──
+    $courseDocs = $this->fetchAllDocuments($projectId, $token, 'courses');
+    foreach ($courseDocs as $courseDoc) {
+        $courseId     = basename($courseDoc['name'] ?? '');
+        $courseFields = $courseDoc['fields'] ?? [];
+        if ($courseId === '') continue;
+        if (!isset($courseFields['coursename'])) continue;
+
+        $courseName  = $courseFields['coursename']['stringValue'] ?? 'Untitled';
+        $courseViews = $this->intFromFirestore($courseFields['views'] ?? null);
+        $lessonCount = $this->intFromFirestore($courseFields['lessoncount'] ?? null);
+
+        $lessons     = $this->fetchAllDocuments(
+            $projectId, $token, "courses/{$courseId}/lessons"
+        );
+        $lessonViews = 0;
+        foreach ($lessons as $lessonDoc) {
+            $lf = $lessonDoc['fields'] ?? [];
+            $lessonViews += $this->intFromFirestore($lf['views'] ?? null)
+                          + $this->intFromFirestore($lf['viewCount'] ?? null);
+        }
+
+        $totalCourses++;
+        $totalCourseViews += $courseViews;
+        $totalLessons     += count($lessons) ?: $lessonCount;
+        $totalLessonViews += $lessonViews;
+
+        $catalog[] = [
+            'course_id'    => $courseId,
+            'course_name'  => $courseName,
+            'description'  => $courseFields['coursedescription']['stringValue'] ?? '',
+            'image'        => $courseFields['image']['stringValue'] ?? '',
+            'views'        => $courseViews,
+            'lesson_count' => count($lessons) ?: $lessonCount,
+            'lesson_views' => $lessonViews,
+            'order'        => 0,
+            'source'       => 'courses',
+            'category'     => $courseFields['category']['stringValue']     ?? '',
+            'level'        => $courseFields['courseLevel']['stringValue']  ?? '',
+        ];
+    }
+
+    usort($catalog, fn($a, $b) => $b['views'] <=> $a['views']);
+
+    return [
+        'total_courses'      => $totalCourses,
+        'total_course_views' => $totalCourseViews,
+        'total_lessons'      => $totalLessons,
+        'total_lesson_views' => $totalLessonViews,
+        'courses'            => $catalog,
+    ];
+}
 
     private function fetchActivityLogStats(string $projectId, string $token): array
     {
@@ -738,19 +943,21 @@ $engagementByType = [
             $totals       = $payload['data']['totals']        ?? [];
             $videoViews   = $payload['data']['video_views']   ?? [];
             $articleViews = $payload['data']['article_views'] ?? [];
+            $gameStats    = $payload['data']['game_stats']    ?? [];
+            $academyStats = $payload['data']['academy_stats'] ?? [];
 
             if (class_exists(\PhpOffice\PhpSpreadsheet\Spreadsheet::class)) {
-                return $this->exportExcelNative($rows, $totals, $videoViews, $articleViews);
+                return $this->exportExcelNative($rows, $totals, $videoViews, $articleViews, $gameStats, $academyStats);
             }
 
-            return $this->exportCsv($rows, $totals, $videoViews, $articleViews);
+            return $this->exportCsv($rows, $totals, $videoViews, $articleViews, $gameStats, $academyStats);
         } catch (\Throwable $e) {
             Log::error('Excel export failed: ' . $e->getMessage());
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }
 
-    private function exportExcelNative(array $rows, array $totals, array $videoViews = [], array $articleViews = [])
+    private function exportExcelNative(array $rows, array $totals, array $videoViews = [], array $articleViews = [], array $gameStats = [], array $academyStats = [])
     {
         $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
 
@@ -777,6 +984,15 @@ $engagementByType = [
             ['Lessons Completed',      $totals['completedLessons']  ?? 0],
             ['Quizzes Completed (course)', $totals['completedQuizzes'] ?? 0],
             ['Courses Completed',      $totals['completedCourses']  ?? 0],
+            ['Game Players',           $gameStats['total_devices']    ?? 0],
+            ['Game Sessions',          $gameStats['total_sessions']   ?? 0],
+            ['Game Hours',             $gameStats['total_hours']      ?? 0],
+            ['Game Missions Done',     $gameStats['total_missions']   ?? 0],
+            ['Moon Descents',          $gameStats['moon_completions'] ?? 0],
+            ['Academy Courses',        $academyStats['total_courses']      ?? 0],
+            ['Academy Lessons',        $academyStats['total_lessons']      ?? 0],
+            ['Academy Course Views',   $academyStats['total_course_views'] ?? 0],
+            ['Academy Lesson Views',   $academyStats['total_lesson_views'] ?? 0],
         ];
         $r = 4;
         foreach ($summaryRows as $row) {
@@ -784,7 +1000,7 @@ $engagementByType = [
             $sheet->setCellValue('B' . $r, $row[1]);
             $r++;
         }
-        $sheet->getColumnDimension('A')->setWidth(30);
+        $sheet->getColumnDimension('A')->setWidth(34);
         $sheet->getColumnDimension('B')->setWidth(14);
 
         $sheet2 = $spreadsheet->createSheet();
@@ -897,6 +1113,113 @@ $engagementByType = [
             $sheet4->getColumnDimensionByColumn($i)->setAutoSize(true);
         }
 
+        // Game Analytics sheet
+        $sheet5 = $spreadsheet->createSheet();
+        $sheet5->setTitle('Game Analytics');
+        $sheet5->setCellValue('A1', 'Game Telemetry');
+        $sheet5->getStyle('A1')->getFont()->setBold(true)->setSize(14);
+
+        $gsSummary = [
+            ['Devices',           $gameStats['total_devices']    ?? 0],
+            ['Sessions',          $gameStats['total_sessions']   ?? 0],
+            ['Hours',             $gameStats['total_hours']      ?? 0],
+            ['Avg Session (min)', $gameStats['avg_session_min']  ?? 0],
+            ['Missions Done',     $gameStats['total_missions']   ?? 0],
+            ['Moon Descents',     $gameStats['moon_completions'] ?? 0],
+        ];
+        $r = 3;
+        foreach ($gsSummary as $row) {
+            $sheet5->setCellValue('A' . $r, $row[0]);
+            $sheet5->setCellValue('B' . $r, $row[1]);
+            $r++;
+        }
+
+        $r++;
+        $sheet5->setCellValue('A' . $r, 'Top Scenes');
+        $sheet5->getStyle('A' . $r)->getFont()->setBold(true);
+        $r++;
+        $sheet5->setCellValueByColumnAndRow(1, $r, 'Scene');
+        $sheet5->setCellValueByColumnAndRow(2, $r, 'Minutes');
+        $sheet5->setCellValueByColumnAndRow(3, $r, 'Entries');
+        $r++;
+        foreach (($gameStats['top_scenes'] ?? []) as $s) {
+            $sheet5->setCellValueByColumnAndRow(1, $r, $s['title']);
+            $sheet5->setCellValueByColumnAndRow(2, $r, $s['minutes']);
+            $sheet5->setCellValueByColumnAndRow(3, $r, $s['enters']);
+            $r++;
+        }
+
+        $r++;
+        $sheet5->setCellValue('A' . $r, 'Devices');
+        $sheet5->getStyle('A' . $r)->getFont()->setBold(true);
+        $r++;
+        $devHeaders = ['Device ID', 'Commander', 'Pilot', 'Location', 'Spaceship', 'Sessions', 'Play Hours', 'Missions', 'Moon Done', 'Last Seen', 'OS', 'Platform', 'Version'];
+        $col = 1;
+        foreach ($devHeaders as $h) {
+            $sheet5->setCellValueByColumnAndRow($col, $r, $h);
+            $col++;
+        }
+        $r++;
+        foreach (($gameStats['devices'] ?? []) as $d) {
+            $sheet5->setCellValueByColumnAndRow(1,  $r, $d['device_id']);
+            $sheet5->setCellValueByColumnAndRow(2,  $r, $d['commander']);
+            $sheet5->setCellValueByColumnAndRow(3,  $r, $d['pilot']);
+            $sheet5->setCellValueByColumnAndRow(4,  $r, $d['location']);
+            $sheet5->setCellValueByColumnAndRow(5,  $r, $d['spaceship']);
+            $sheet5->setCellValueByColumnAndRow(6,  $r, $d['sessions']);
+            $sheet5->setCellValueByColumnAndRow(7,  $r, $d['play_hours']);
+            $sheet5->setCellValueByColumnAndRow(8,  $r, $d['missions']);
+            $sheet5->setCellValueByColumnAndRow(9,  $r, $d['moon_done']);
+            $sheet5->setCellValueByColumnAndRow(10, $r, $d['last_seen']);
+            $sheet5->setCellValueByColumnAndRow(11, $r, $d['os']);
+            $sheet5->setCellValueByColumnAndRow(12, $r, $d['platform']);
+            $sheet5->setCellValueByColumnAndRow(13, $r, $d['version']);
+            $r++;
+        }
+        for ($i = 1; $i <= 13; $i++) {
+            $sheet5->getColumnDimensionByColumn($i)->setAutoSize(true);
+        }
+
+        // Academy Catalog sheet
+        $sheet6 = $spreadsheet->createSheet();
+        $sheet6->setTitle('Academy Catalog');
+        $sheet6->setCellValue('A1', 'Space Academy Course Catalog');
+        $sheet6->getStyle('A1')->getFont()->setBold(true)->setSize(14);
+        $sheet6->setCellValue('A3', 'Total Courses');
+        $sheet6->setCellValue('B3', $academyStats['total_courses']      ?? 0);
+        $sheet6->setCellValue('A4', 'Total Lessons');
+        $sheet6->setCellValue('B4', $academyStats['total_lessons']      ?? 0);
+        $sheet6->setCellValue('A5', 'Total Course Views');
+        $sheet6->setCellValue('B5', $academyStats['total_course_views'] ?? 0);
+        $sheet6->setCellValue('A6', 'Total Lesson Views');
+        $sheet6->setCellValue('B6', $academyStats['total_lesson_views'] ?? 0);
+        $sheet6->getStyle('A3:A6')->getFont()->setBold(true);
+
+        $ach = ['#', 'Course ID', 'Course Name', 'Description', 'Lessons', 'Course Views', 'Lesson Views', 'Order'];
+        $col = 1;
+        foreach ($ach as $h) {
+            $sheet6->setCellValueByColumnAndRow($col, 8, $h);
+            $col++;
+        }
+        $sheet6->getStyle('A8:H8')->getFont()->setBold(true);
+        $sheet6->freezePane('A9');
+
+        $rowNum = 9;
+        foreach (($academyStats['courses'] ?? []) as $i => $c) {
+            $sheet6->setCellValueByColumnAndRow(1, $rowNum, $i + 1);
+            $sheet6->setCellValueByColumnAndRow(2, $rowNum, $c['course_id']);
+            $sheet6->setCellValueByColumnAndRow(3, $rowNum, $c['course_name']);
+            $sheet6->setCellValueByColumnAndRow(4, $rowNum, $c['description']);
+            $sheet6->setCellValueByColumnAndRow(5, $rowNum, $c['lesson_count']);
+            $sheet6->setCellValueByColumnAndRow(6, $rowNum, $c['views']);
+            $sheet6->setCellValueByColumnAndRow(7, $rowNum, $c['lesson_views']);
+            $sheet6->setCellValueByColumnAndRow(8, $rowNum, $c['order']);
+            $rowNum++;
+        }
+        for ($i = 1; $i <= 8; $i++) {
+            $sheet6->getColumnDimensionByColumn($i)->setAutoSize(true);
+        }
+
         $filename = 'user_activity_report_' . date('Y-m-d_His') . '.xlsx';
         $tmpPath  = storage_path('app/temp/' . $filename);
         if (!is_dir(dirname($tmpPath))) mkdir(dirname($tmpPath), 0755, true);
@@ -909,7 +1232,7 @@ $engagementByType = [
         ])->deleteFileAfterSend(true);
     }
 
-    private function exportCsv(array $rows, array $totals, array $videoViews = [], array $articleViews = [])
+    private function exportCsv(array $rows, array $totals, array $videoViews = [], array $articleViews = [], array $gameStats = [], array $academyStats = [])
     {
         $filename = 'user_activity_report_' . date('Y-m-d_His') . '.csv';
         $handle   = fopen('php://temp', 'r+');
@@ -930,6 +1253,16 @@ $engagementByType = [
         fputcsv($handle, ['Lessons Completed',    $totals['completedLessons']  ?? 0]);
         fputcsv($handle, ['Quizzes Completed (course)', $totals['completedQuizzes'] ?? 0]);
         fputcsv($handle, ['Courses Completed',    $totals['completedCourses']  ?? 0]);
+        fputcsv($handle, ['Game Players',         $gameStats['total_devices']    ?? 0]);
+        fputcsv($handle, ['Game Sessions',        $gameStats['total_sessions']   ?? 0]);
+        fputcsv($handle, ['Game Hours',           $gameStats['total_hours']      ?? 0]);
+        fputcsv($handle, ['Game Missions Done',   $gameStats['total_missions']   ?? 0]);
+        fputcsv($handle, ['Moon Descents',        $gameStats['moon_completions'] ?? 0]);
+        fputcsv($handle, ['Academy Courses',      $academyStats['total_courses']      ?? 0]);
+        fputcsv($handle, ['Academy Lessons',      $academyStats['total_lessons']      ?? 0]);
+        fputcsv($handle, ['Academy Course Views', $academyStats['total_course_views'] ?? 0]);
+        fputcsv($handle, ['Academy Lesson Views', $academyStats['total_lesson_views'] ?? 0]);
+
         fputcsv($handle, []);
         fputcsv($handle, ['Per-User Breakdown']);
         fputcsv($handle, [
@@ -970,6 +1303,48 @@ $engagementByType = [
         fputcsv($handle, ['#', 'Title', 'Category', 'Author', 'Views']);
         foreach (($articleViews['articles'] ?? []) as $i => $a) {
             fputcsv($handle, [$i + 1, $a['title'], $a['category'], $a['author'], $a['views']]);
+        }
+
+        fputcsv($handle, []);
+        fputcsv($handle, ['Game Analytics']);
+        fputcsv($handle, ['Metric', 'Value']);
+        fputcsv($handle, ['Devices',           $gameStats['total_devices']    ?? 0]);
+        fputcsv($handle, ['Sessions',          $gameStats['total_sessions']   ?? 0]);
+        fputcsv($handle, ['Hours',             $gameStats['total_hours']      ?? 0]);
+        fputcsv($handle, ['Avg Session (min)', $gameStats['avg_session_min']  ?? 0]);
+        fputcsv($handle, ['Missions Done',     $gameStats['total_missions']   ?? 0]);
+        fputcsv($handle, ['Moon Descents',     $gameStats['moon_completions'] ?? 0]);
+        fputcsv($handle, []);
+        fputcsv($handle, ['Top Scenes']);
+        fputcsv($handle, ['Scene', 'Minutes', 'Entries']);
+        foreach (($gameStats['top_scenes'] ?? []) as $s) {
+            fputcsv($handle, [$s['title'], $s['minutes'], $s['enters']]);
+        }
+        fputcsv($handle, []);
+        fputcsv($handle, ['Devices']);
+        fputcsv($handle, ['Device ID', 'Commander', 'Pilot', 'Location', 'Spaceship', 'Sessions', 'Play Hours', 'Missions', 'Moon Done', 'Last Seen', 'OS', 'Platform', 'Version']);
+        foreach (($gameStats['devices'] ?? []) as $d) {
+            fputcsv($handle, [
+                $d['device_id'], $d['commander'], $d['pilot'], $d['location'], $d['spaceship'],
+                $d['sessions'], $d['play_hours'], $d['missions'], $d['moon_done'],
+                $d['last_seen'], $d['os'], $d['platform'], $d['version'],
+            ]);
+        }
+
+        fputcsv($handle, []);
+        fputcsv($handle, ['Space Academy Catalog']);
+        fputcsv($handle, ['Metric', 'Value']);
+        fputcsv($handle, ['Total Courses',      $academyStats['total_courses']      ?? 0]);
+        fputcsv($handle, ['Total Lessons',      $academyStats['total_lessons']      ?? 0]);
+        fputcsv($handle, ['Total Course Views', $academyStats['total_course_views'] ?? 0]);
+        fputcsv($handle, ['Total Lesson Views', $academyStats['total_lesson_views'] ?? 0]);
+        fputcsv($handle, []);
+        fputcsv($handle, ['#', 'Course ID', 'Course Name', 'Description', 'Lessons', 'Course Views', 'Lesson Views', 'Order']);
+        foreach (($academyStats['courses'] ?? []) as $i => $c) {
+            fputcsv($handle, [
+                $i + 1, $c['course_id'], $c['course_name'], $c['description'],
+                $c['lesson_count'], $c['views'], $c['lesson_views'], $c['order'],
+            ]);
         }
 
         rewind($handle);
