@@ -153,4 +153,7 @@ Route::get('/user-activities',                  [UserActivityController::class, 
 Route::get('/api/user-activities/report',       [UserActivityController::class, 'fetchReport'])->name('user-activities.report');
 Route::get('/api/user-activities/export/excel', [UserActivityController::class, 'exportExcel'])->name('user-activities.export.excel');
 Route::get('/api/user-activities/export/pdf',   [UserActivityController::class, 'exportPdf'])->name('user-activities.export.pdf');
+
+Route::get('/game-activities',                  [UserActivityController::class, 'gameActivities'])->name('game-activities.index');
+Route::get('/api/game-activities/report',       [UserActivityController::class, 'fetchGameReport'])->name('game-activities.report');
 });

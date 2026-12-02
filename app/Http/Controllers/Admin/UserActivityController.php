@@ -18,6 +18,46 @@ class UserActivityController extends Controller
         return view('admin.user-activities.index');
     }
 
+    public function gameActivities()
+{
+    return view('admin.game-activities.index');
+}
+
+public function fetchGameReport(Request $request)
+{
+    try {
+        $projectId = $this->projectId();
+        $token     = $this->getFirebaseToken();
+
+        if (!$token) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Not authenticated with Firebase',
+            ], 401);
+        }
+
+        $snapshot = $this->getCachedSnapshot($projectId, $token);
+
+        return response()->json([
+            'success' => true,
+            'data'    => [
+                'game_stats' => $snapshot['gameStats'] ?? [],
+            ],
+        ]);
+    } catch (\Throwable $e) {
+        Log::error('Game report failed', [
+            'msg'   => $e->getMessage(),
+            'class' => get_class($e),
+            'file'  => $e->getFile(),
+            'line'  => $e->getLine(),
+        ]);
+        return response()->json([
+            'success' => false,
+            'message' => 'Error building game report: ' . $e->getMessage(),
+        ], 500);
+    }
+}
+
     private function getFirebaseToken()
     {
         $token = session('firebase_token');
