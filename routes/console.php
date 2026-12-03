@@ -11,5 +11,5 @@ Artisan::command('inspire', function () {
 Schedule::command('articles:sync-wordpress')->everyFifteenMinutes();
 
 Schedule::command('personalities:rotate-featured')
-    ->dailyAt('00:00')
+    ->dailyAt('08:00')
     ->withoutOverlapping();
